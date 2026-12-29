@@ -180,11 +180,15 @@
   // If Google never answers (blocked, offline, not approved), finish the ad break anyway
   // so that a button can never stay stuck on "Loading ad".
   var request = window.adBreak;
+  var active = 0; // ads being loaded or shown, whichever part of the site asked for them
   window.adBreak = function (o) {
-    var started = false, expired = false;
+    var started = false, expired = false, open = true;
+    function close() { if (open) { open = false; active--; } }
+    active++;
     var timer = setTimeout(function () {
       if (started) return;
       expired = true;
+      close();
       if (o.adBreakDone) o.adBreakDone({ breakStatus: "timeout" });
       else if (o.afterAd) o.afterAd();
     }, 5000);
@@ -194,6 +198,7 @@
         if (expired) return;
         started = true;
         clearTimeout(timer);
+        if (key === "adBreakDone") close();
         if (o[key]) o[key](arg);
       };
     });
@@ -253,7 +258,7 @@
     var el = e.target.closest(CLICKABLE);
     if (!el || e.target.closest(NOT_COUNTED)) return;
     function hold() { e.preventDefault(); e.stopImmediatePropagation(); }
-    if (busy) return hold();
+    if (busy || active) return hold();
 
     var count = (parseInt(store.getItem("bfg_clicks"), 10) || 0) + 1;
     store.setItem("bfg_clicks", String(count));
@@ -287,7 +292,7 @@
     window.addEventListener("load", function () {
       setTimeout(function show() {
         if (store.getItem("bfg_load_ad")) return;
-        if (busy || document.querySelector(".modal.show")) return void setTimeout(show, 1000);
+        if (busy || active || document.querySelector(".modal.show")) return void setTimeout(show, 1000);
         store.setItem("bfg_load_ad", "1");
         busy = true;
         watchAdsPopup("pageload-reward", function () { busy = false; });

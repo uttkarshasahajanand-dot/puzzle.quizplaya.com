@@ -1676,11 +1676,9 @@
                             setTimeout(() => isCorrect
                                 ? showClaimModal('All questions completed!', true, goToSuccess)
                                 : showWrongModal(true), 600);
-                        } else if (isCorrect) {
-                            // coins are ready, no second ad
-                            setTimeout(goToSuccess, 600);
                         } else {
-                            showWrongModal(false);
+                            // coins are ready, no popup and no second ad
+                            setTimeout(goToSuccess, 600);
                         }
                     }
                 }
